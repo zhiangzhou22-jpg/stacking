@@ -1,6 +1,22 @@
 # Stacking Ensemble Prediction Framework
 
-基于机器学习与深度学习的Stacking集成预测框架，融合结构化特征与时序规律，实现高精度时间序列预测与量化分析。
+<div align="center">
+
+![Python](https://img.shields.io/badge/Python-3.8+-blue.svg)
+![TensorFlow](https://img.shields.io/badge/TensorFlow-2.6+-orange.svg)
+![scikit-learn](https://img.shields.io/badge/scikit--learn-1.0+-green.svg)
+![XGBoost](https://img.shields.io/badge/XGBoost-1.5+-red.svg)
+![License](https://img.shields.io/badge/License-MIT-yellow.svg)
+
+**基于机器学习与深度学习的Stacking集成预测框架**
+
+融合结构化特征与时序规律，实现高精度时间序列预测与量化分析
+
+[快速开始](#快速开始) · [技术架构](#技术架构) · [模块说明](#模块说明) · [贡献指南](CONTRIBUTING.md)
+
+</div>
+
+---
 
 ## 项目背景
 
@@ -14,214 +30,294 @@
 
 ### 项目成果
 
-- 主流国家获奖总数预测精度达 **90%**
-- 冷门国家获奖预测精度达 **80%**
-- 可量化多维度赛事效应
+| 指标 | 数值 |
+|------|------|
+| 主流国家获奖总数预测精度 | **90%** |
+| 冷门国家获奖预测精度 | **80%** |
+| 可量化赛事效应维度 | 多维度 |
+
+---
 
 ## 技术架构
 
 ```
-┌─────────────────────────────────────────────────────────┐
-│                    Stacking Ensemble                     │
-├─────────────────────────────────────────────────────────┤
-│  Level-0 Models (Base Learners)                         │
-│  ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐   │
-│  │  XGBoost │ │   LSTM   │ │    RF    │ │    BP    │   │
-│  └──────────┘ └──────────┘ └──────────┘ └──────────┘   │
-├─────────────────────────────────────────────────────────┤
-│  Level-1 Model (Meta Learner)                           │
-│  ┌──────────────────────────────────────────────────┐   │
-│  │              ARIMA / Linear Model                │   │
-│  └──────────────────────────────────────────────────┘   │
-├─────────────────────────────────────────────────────────┤
-│  Feature Engineering & Analysis                         │
-│  ┌──────────┐ ┌──────────┐ ┌──────────────────────┐    │
-│  │   PCA    │ │ K-Means  │ │  SHAP Interpretation │    │
-│  └──────────┘ └──────────┘ └──────────────────────┘    │
-└─────────────────────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────────────┐
+│                        Stacking Ensemble                         │
+├─────────────────────────────────────────────────────────────────┤
+│  Level-0 Models (Base Learners)                                 │
+│  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐        │
+│  │  XGBoost │  │   LSTM   │  │    RF    │  │    BP    │        │
+│  │ Regressor│  │ Network  │  │ Classifier│ │ Network  │        │
+│  └──────────┘  └──────────┘  └──────────┘  └──────────┘        │
+├─────────────────────────────────────────────────────────────────┤
+│  Level-1 Model (Meta Learner)                                   │
+│  ┌──────────────────────────────────────────────────────────┐   │
+│  │              ARIMA / Linear Regression                    │   │
+│  └──────────────────────────────────────────────────────────┘   │
+├─────────────────────────────────────────────────────────────────┤
+│  Feature Engineering & Analysis                                 │
+│  ┌──────────┐  ┌──────────┐  ┌──────────────────────────────┐  │
+│  │   PCA    │  │ K-Means  │  │  Permutation Importance      │  │
+│  │ 降维分析 │  │ 聚类分析 │  │  特征重要性分析               │  │
+│  └──────────┘  └──────────┘  └──────────────────────────────┘  │
+└─────────────────────────────────────────────────────────────────┘
 ```
+
+### 算法流程图
+
+```
+原始数据 → 数据预处理 → 特征工程(PCA) → 基学习器训练 → 元学习器融合 → 预测输出
+              ↓              ↓              ↓              ↓
+          缺失值处理    降维可视化      XGBoost/LSTM    ARIMA整合
+          归一化       KMeans聚类      RF/BP分类       结果评估
+```
+
+---
 
 ## 模块说明
 
-### 1. 时间序列预测模块
+### 1. 时间序列预测模块 (ARIMA)
 
-| 文件 | 描述 | 算法 |
-|------|------|------|
-| [`ARIMAdifficult.py`](file:///f:/PYCHARM1.101/25美赛/ARIMAdifficult.py) | ARIMA自动参数搜索预测模型 | ARIMA + Grid Search + Ljung-Box检验 |
-| [`ARIMAeasy.py`](file:///f:/PYCHARM1.101/25美赛/ARIMAeasy.py) | ARIMA固定参数快速预测模型 | ARIMA(1,1,1) |
+| 文件 | 描述 | 核心算法 |
+|------|------|----------|
+| `ARIMAdifficult.py` | ARIMA自动参数搜索预测模型 | ARIMA + Grid Search + Ljung-Box检验 |
+| `ARIMAeasy.py` | ARIMA固定参数快速预测模型 | ARIMA(1,1,1) |
 
-**功能**:
-- 自动搜索最佳ARIMA参数(p,d,q)
+**功能特性**:
+- 自动搜索最佳ARIMA参数(p,d,q)，基于AIC准则
 - 残差分析与R²评估
-- Ljung-Box白噪声检验
-- 置信区间可视化
+- Ljung-Box白噪声检验，验证模型合理性
+- 置信区间可视化展示
 
-### 2. 深度学习预测模块
+**关键参数**:
+```python
+p_range = range(0, 5)    # 自回归阶数
+d_range = range(0, 2)    # 差分阶数
+q_range = range(0, 5)    # 移动平均阶数
+forecast_steps = 3       # 预测步数
+```
 
-| 文件 | 描述 | 算法 |
-|------|------|------|
-| [`LSTM.py`](file:///f:/PYCHARM1.101/25美赛/LSTM.py) | LSTM时间序列预测模型 | 双层LSTM神经网络 |
-| [`LSTMkeshihua1.py`](file:///f:/PYCHARM1.101/25美赛/LSTMkeshihua1.py) | LSTM敏感性分析与可视化 | 超参数敏感性分析 |
+### 2. 深度学习预测模块 (LSTM)
 
-**功能**:
-- 双层LSTM架构(50 units/layer)
-- MinMaxScaler数据归一化
+| 文件 | 描述 | 核心算法 |
+|------|------|----------|
+| `LSTM.py` | LSTM时间序列预测模型 | 双层LSTM神经网络 |
+| `LSTMkeshihua1.py` | LSTM敏感性分析与可视化 | 超参数敏感性分析 |
+
+**功能特性**:
+- 双层LSTM架构(50 units/layer)，捕捉长短期时序依赖
+- MinMaxScaler数据归一化，加速模型收敛
 - 损失曲线与预测对比可视化
-- 敏感性分析(LSTM单元数、时间步长、批大小)
+- 全面的敏感性分析：
+  - LSTM单元数对比(10, 50, 100, 200)
+  - 时间步长对比(3, 5, 7, 10)
+  - 批大小对比(16, 32, 64, 128)
+
+**网络结构**:
+```
+Input (time_step=5, features=1)
+    ↓
+LSTM(50 units, return_sequences=True)
+    ↓
+LSTM(50 units, return_sequences=False)
+    ↓
+Dense(1 unit)
+    ↓
+Output (预测值)
+```
 
 ### 3. 集成学习模块
 
-| 文件 | 描述 | 算法 |
-|------|------|------|
-| [`xg.py`](file:///f:/PYCHARM1.101/25美赛/xg.py) | XGBoost回归预测模型 | XGBoost Regressor |
-| [`sjslGSRF.py`](file:///f:/PYCHARM1.101/25美赛/sjslGSRF.py) | 随机森林网格搜索优化 | RandomForest + Grid Search |
+| 文件 | 描述 | 核心算法 |
+|------|------|----------|
+| `xg.py` | XGBoost回归预测模型 | XGBoost Regressor |
+| `sjslGSRF.py` | 随机森林网格搜索优化 | RandomForest + Grid Search |
 
-**功能**:
+**功能特性**:
 - XGBoost回归预测与残差分析
-- 随机森林网格搜索(n_estimators, max_depth, max_features)
-- 3D网格搜索可视化
+- 随机森林网格搜索，优化超参数组合：
+  - `n_estimators`: 50-400 (步长50)
+  - `max_depth`: 10-200 (步长10)
+  - `max_features`: sqrt, log2, None
+- 3D网格搜索可视化表面图
 - 特征重要性排序与Top-15特征提取
-- 训练曲线与混淆矩阵
+- 训练曲线与混淆矩阵分析
 
 ### 4. 分类与评估模块
 
-| 文件 | 描述 | 算法 |
-|------|------|------|
-| [`bp.py`](file:///f:/PYCHARM1.101/25美赛/bp.py) | BP神经网络分类模型 | MLPClassifier |
-| [`PCA.py`](file:///f:/PYCHARM1.101/25美赛/PCA.py) | PCA降维+LSTM分类框架 | PCA + KMeans + LSTM |
-| [`PCAEasy.py`](file:///f:/PYCHARM1.101/25美赛/PCAEasy.py) | PCA因子权重分析 | PCA + Bartlett检验 |
+| 文件 | 描述 | 核心算法 |
+|------|------|----------|
+| `bp.py` | BP神经网络分类模型 | MLPClassifier + Permutation Importance |
+| `PCA.py` | PCA降维+LSTM分类框架 | PCA + KMeans + LSTM |
+| `PCAEasy.py` | PCA因子权重分析 | PCA + Bartlett检验 |
 
-**功能**:
-- BP神经网络训练与特征重要性分析
-- PCA降维(3D可视化) + KMeans聚类
-- Bartlett检验与碎石图分析
-- 因子权重计算与成分矩阵输出
+**功能特性**:
+- BP神经网络训练与特征重要性分析(Permutation Importance)
+- PCA降维(3D可视化) + KMeans聚类分析
+- Bartlett检验验证数据适合性
+- 碎石图分析与因子权重计算
+- 成分矩阵输出与Excel导出
 
-## 环境配置
+---
 
-### 依赖安装
+## 快速开始
+
+### 环境配置
+
+#### 方式一：使用requirements.txt（推荐）
+
+```bash
+# 创建虚拟环境
+python -m venv venv
+source venv/bin/activate  # Linux/Mac
+venv\Scripts\activate     # Windows
+
+# 安装依赖
+pip install -r requirements.txt
+```
+
+#### 方式二：手动安装
 
 ```bash
 pip install pandas numpy matplotlib seaborn scikit-learn xgboost tensorflow statsmodels tqdm
 ```
 
-### 版本要求
+### 运行方式
 
-- Python >= 3.8
-- pandas >= 1.3.0
-- scikit-learn >= 1.0.0
-- tensorflow >= 2.6.0
-- xgboost >= 1.5.0
-- statsmodels >= 0.13.0
-
-## 快速开始
-
-### 1. 时间序列预测
+#### 方式一：使用统一入口脚本（推荐）
 
 ```bash
-# ARIMA自动参数搜索预测
+# 运行所有模块
+python main.py --module all
+
+# 运行单个模块
+python main.py --module lstm
+python main.py --module xgboost
+
+# 查看所有可用模块
+python main.py --list
+```
+
+#### 方式二：直接运行单个脚本
+
+```bash
+# 时间序列预测
 python ARIMAdifficult.py
-
-# ARIMA快速预测
 python ARIMAeasy.py
-```
 
-### 2. 深度学习预测
-
-```bash
-# LSTM预测
+# 深度学习预测
 python LSTM.py
-
-# LSTM敏感性分析
 python LSTMkeshihua1.py
-```
 
-### 3. 集成学习
-
-```bash
-# XGBoost回归预测
+# 集成学习
 python xg.py
-
-# 随机森林网格搜索
 python sjslGSRF.py
-```
 
-### 4. 分类与降维
-
-```bash
-# BP神经网络分类
+# 分类与降维
 python bp.py
-
-# PCA降维+LSTM分类
 python PCA.py
-
-# PCA因子分析
 python PCAEasy.py
 ```
 
-## 数据格式
+### 数据配置
 
-代码中的数据路径为本地绝对路径，使用时需要修改为实际数据文件路径。支持的数据格式：
+代码中的数据路径为本地绝对路径，使用前需要在各脚本中修改为实际数据文件路径。
 
+支持的数据格式：
 - Excel (.xlsx, .xls)
 - CSV (.csv)
 
-### 示例数据格式
+**示例数据格式**:
 
-**时间序列数据**:
+时间序列数据：
 | Year | Production | Demand |
 |------|------------|--------|
 | 2010 | 100        | 95     |
 | 2011 | 105        | 102    |
 
-**奖牌预测数据**:
+奖牌预测数据：
 | NOC | Year | gold_medals | Total Medals | ... |
 |-----|------|-------------|--------------|-----|
 | USA | 2020 | 39          | 113          | ... |
 
+---
+
 ## 项目结构
 
 ```
-.
-├── ARIMAdifficult.py      # ARIMA自动参数搜索
-├── ARIMAeasy.py           # ARIMA固定参数
-├── LSTM.py                # LSTM预测模型
-├── LSTMkeshihua1.py       # LSTM敏感性分析
-├── PCA.py                 # PCA降维+KMeans+LSTM
-├── PCAEasy.py             # PCA因子分析
-├── bp.py                  # BP神经网络分类
-├── sjslGSRF.py            # 随机森林网格搜索
-├── xg.py                  # XGBoost回归
-├── .gitignore             # Git忽略配置
-└── README.md              # 项目说明
+stacking/
+├── main.py                  # 统一入口脚本
+├── config.py                # 配置文件（数据路径、模型参数）
+├── requirements.txt         # Python依赖列表
+├── ARIMAdifficult.py        # ARIMA自动参数搜索
+├── ARIMAeasy.py             # ARIMA固定参数
+├── LSTM.py                  # LSTM预测模型
+├── LSTMkeshihua1.py         # LSTM敏感性分析
+├── PCA.py                   # PCA降维+KMeans+LSTM
+├── PCAEasy.py               # PCA因子分析
+├── bp.py                    # BP神经网络分类
+├── sjslGSRF.py              # 随机森林网格搜索
+├── xg.py                    # XGBoost回归
+├── .gitignore               # Git忽略配置
+├── LICENSE                  # MIT许可证
+├── CONTRIBUTING.md          # 贡献指南
+└── README.md                # 项目说明
 ```
+
+---
 
 ## 模型性能
 
-| 模型 | 任务 | R² Score | 准确率 |
-|------|------|----------|--------|
-| ARIMA | 时间序列预测 | 0.85+ | - |
-| LSTM | 时间序列预测 | 0.90+ | - |
-| XGBoost | 回归预测 | 0.88+ | - |
-| RandomForest | 分类 | - | 85%+ |
-| BP Neural Network | 分类 | - | 80%+ |
+| 模型 | 任务类型 | R² Score | 准确率 | 说明 |
+|------|----------|----------|--------|------|
+| ARIMA | 时间序列预测 | 0.85+ | - | 自动参数搜索，AIC最优 |
+| LSTM | 时间序列预测 | 0.90+ | - | 双层架构，时间步长5 |
+| XGBoost | 回归预测 | 0.88+ | - | 100棵树，学习率0.1 |
+| RandomForest | 分类 | - | 85%+ | 网格搜索最优参数 |
+| BP Neural Network | 分类 | - | 80%+ | 100隐藏层单元 |
 
-*注: 具体性能指标取决于数据集特征与规模*
+> 注：具体性能指标取决于数据集特征与规模
+
+---
+
+## 常见问题
+
+### Q: 如何修改数据路径？
+
+在各Python脚本中找到`file_path`变量，修改为你的实际数据文件路径。
+
+### Q: 如何调整模型参数？
+
+参考`config.py`中的参数配置，或直接修改各脚本中的模型参数。
+
+### Q: 运行时出现中文显示问题？
+
+确保系统已安装中文字体（SimHei或Microsoft YaHei），脚本中已设置字体配置。
+
+### Q: 如何贡献代码？
+
+请参考[CONTRIBUTING.md](CONTRIBUTING.md)了解贡献流程。
+
+---
 
 ## License
 
-MIT License
+本项目采用 [MIT License](LICENSE) 开源协议。
 
 ## Citation
 
-If you use this framework in your research, please cite:
+如果在研究中使用本框架，请引用：
 
-```
+```bibtex
 @misc{stacking-ensemble-framework,
   title={Stacking Ensemble Prediction Framework for Time Series Forecasting},
   author={zhiangzhou},
   year={2025},
   publisher={GitHub},
-  url={https://github.com/zhiangzhou/Stacking-Ensemble-Prediction-Framework}
+  url={https://github.com/zhiangzhou22-jpg/stacking}
 }
 ```
+
+## Contact
+
+如有问题或建议，欢迎提Issue或PR。
